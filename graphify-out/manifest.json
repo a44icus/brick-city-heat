@@ -1,0 +1,28 @@
+{
+  ".claude/launch.json": {
+    "mtime": 1796657343.8959706,
+    "seen": 1796664532.6208618,
+    "ast_hash": "9353688dce849e8d0c5e4ff85d16187a",
+    "semantic_hash": "9353688dce849e8d0c5e4ff85d16187a",
+    "ast_empty": true
+  },
+  ".claude/settings.json": {
+    "mtime": 1796664520.335173,
+    "seen": 1796664532.6208675,
+    "ast_hash": "006012ec5a3dce23a1175d927b6408ad",
+    "semantic_hash": "006012ec5a3dce23a1175d927b6408ad",
+    "ast_empty": true
+  },
+  "game.js": {
+    "mtime": 1796664519.9026651,
+    "seen": 1796664532.6208704,
+    "ast_hash": "3044a44bd31a6c99fdaad2fa78612b7b",
+    "semantic_hash": "3044a44bd31a6c99fdaad2fa78612b7b"
+  },
+  "serve.js": {
+    "mtime": 1796657343.5306053,
+    "seen": 1796664532.6212304,
+    "ast_hash": "309d9597bca1cae3c8f1145763201adb",
+    "semantic_hash": "309d9597bca1cae3c8f1145763201adb"
+  }
+}

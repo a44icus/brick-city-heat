@@ -1,0 +1,2 @@
+# anciennes versions de game.js : dupliqueraient chaque fonction
+game.v*.js

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Brick City Heat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:'Lilita One','Arial Black',sans-serif;user-select:none}
+  #game canvas{display:block}
+  .hidden{display:none!important}
+  .outline{color:#fff;text-shadow:-2px -2px 0 #1b1b1b,2px -2px 0 #1b1b1b,-2px 2px 0 #1b1b1b,2px 2px 0 #1b1b1b,0 4px 0 #1b1b1b}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #topRight{position:absolute;top:16px;right:20px;text-align:right}
+  #money{font-size:40px;color:#7dff6b;letter-spacing:2px}
+  #stars{font-size:34px;letter-spacing:4px;margin-top:-4px}
+  #stars span{color:rgba(0,0,0,.35);text-shadow:none}
+  #stars span.on{color:#ffd21f;text-shadow:-2px -2px 0 #1b1b1b,2px -2px 0 #1b1b1b,-2px 2px 0 #1b1b1b,2px 2px 0 #1b1b1b}
+  #stars.flash span.on{animation:fl .5s steps(2) infinite}
+  @keyframes fl{50%{color:#fff}}
+  #hpwrap{width:180px;height:16px;border:3px solid #1b1b1b;border-radius:4px;background:#5b1010;margin:6px 0 0 auto;overflow:hidden}
+  #hp{height:100%;width:100%;background:linear-gradient(#ff6b5b,#d01712)}
+  #bricks{font-size:20px;margin-top:6px;color:#ffd84a}
+  #mission{position:absolute;top:16px;left:50%;transform:translateX(-50%);text-align:center;font-size:22px;max-width:60vw}
+  #mission .t{font-size:30px;color:#ffd21f}
+  #msg{position:absolute;bottom:90px;left:50%;transform:translateX(-50%);font-size:24px;text-align:center;transition:opacity .3s}
+  #big{position:absolute;top:38%;left:50%;transform:translate(-50%,-50%);font-size:84px;text-align:center;white-space:nowrap}
+  #big small{display:block;font-size:30px}
+  #mmwrap{position:absolute;left:18px;bottom:18px;width:200px;height:200px;border-radius:50%;border:5px solid #1b1b1b;overflow:hidden;box-shadow:0 0 0 3px #ffd21f}
+  #speed{position:absolute;left:236px;bottom:24px;font-size:30px}
+  #help{position:absolute;right:16px;bottom:14px;font-family:Arial,sans-serif;font-size:12px;color:#fff;background:rgba(0,0,0,.45);padding:8px 10px;border-radius:8px;line-height:1.5;text-align:right}
+  #help b{color:#ffd21f}
+  #menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(0,40,90,.55),rgba(0,0,0,.85));color:#fff;text-align:center}
+  #menu h1{font-size:96px;margin:0;line-height:.9}
+  #menu h1 span{color:#ffd21f}
+  #menu p{font-family:Arial,sans-serif;font-size:18px;opacity:.9;max-width:640px}
+  #menu button{font-family:inherit;font-size:36px;padding:12px 46px;margin-top:18px;border:4px solid #1b1b1b;border-radius:10px;background:#d01712;color:#fff;cursor:pointer;box-shadow:0 6px 0 #1b1b1b;position:relative}
+  #menu button::before{content:'';position:absolute;top:-14px;left:22px;width:26px;height:10px;background:#d01712;border:4px solid #1b1b1b;border-bottom:none;border-radius:6px 6px 0 0;box-shadow:calc(100% + 0px) 0 0 0 transparent}
+  #menu button:hover{background:#ff2a22}
+  #menu .ctl{font-family:Arial,sans-serif;font-size:14px;margin-top:26px;line-height:1.8;opacity:.9}
+  #menu .ctl b{color:#ffd21f}
+  #zone{position:absolute;left:24px;bottom:236px;font-size:30px;color:#fff;transition:opacity .8s;opacity:0}
+  #worldmap{position:fixed;inset:0;background:#6fb7dd}
+  #wm{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+  #wmtitle{position:absolute;top:18px;left:24px;font-size:42px;pointer-events:none}
+  #wmtitle small{display:block;font-size:20px;color:#ffd21f}
+  #wminfo{position:absolute;top:20px;right:24px;text-align:right;font-family:Arial,sans-serif;font-size:16px;color:#fff;background:rgba(0,0,0,.6);padding:10px 14px;border-radius:10px;pointer-events:none;line-height:1.5}
+  #wminfo b{font-family:'Lilita One',Arial;font-size:22px;color:#ffd21f;font-weight:normal}
+  #wmlegend{position:absolute;right:24px;bottom:24px;font-family:Arial,sans-serif;font-size:14px;color:#fff;background:rgba(0,0,0,.6);padding:10px 14px;border-radius:10px;pointer-events:none;line-height:1.9}
+  #wmlegend i{display:inline-block;width:20px;height:20px;border-radius:50%;border:2px solid #fff;text-align:center;line-height:20px;font-style:normal;font-weight:bold;font-size:12px;margin-right:8px;vertical-align:middle}
+  #wmhelp{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);font-family:Arial,sans-serif;font-size:14px;color:#fff;background:rgba(0,0,0,.6);padding:8px 16px;border-radius:10px;pointer-events:none;white-space:nowrap}
+  #wmhelp b{color:#ffd21f}
+  #loading{font-family:Arial,sans-serif;margin-top:12px;opacity:.7}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud" class="hidden">
+  <div id="topRight">
+    <div id="money" class="outline">$00000000</div>
+    <div id="stars"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div>
+    <div id="hpwrap"><div id="hp"></div></div>
+    <div id="bricks" class="outline">Briques d'or 0/15</div>
+  </div>
+  <div id="mission" class="outline"></div>
+  <div id="msg" class="outline"></div>
+  <div id="big" class="outline"></div>
+  <div id="mmwrap"><canvas id="minimap" width="200" height="200"></canvas></div>
+  <div id="speed" class="outline"></div>
+  <div id="zone" class="outline"></div>
+  <div id="help">
+    <b>ZQSD / WASD / Flèches</b> se déplacer · <b>Maj</b> courir<br>
+    <b>E</b> monter / descendre · <b>Espace</b> frein à main · <b>H</b> klaxon<br>
+    <b>Tab</b> carte · <b>C</b> caméra · <b>M</b> son · <b>P</b> pause · <b>F1</b> cacher l'aide<br>
+    <b>Manette</b> : RT/LT gaz/frein · A monter · B frein à main/courir · Y caméra · LB/RB zoom · View carte
+  </div>
+</div>
+
+<div id="worldmap" class="hidden">
+  <canvas id="wm"></canvas>
+  <div id="wmtitle" class="outline">BRICK CITY<small>Péninsule d'Azur · 10 km · 8 villes</small></div>
+  <div id="wminfo"></div>
+  <div id="wmlegend">
+    <div><i style="background:#fff;border-color:#000;color:#000">➤</i>Toi</div>
+    <div><i style="background:#c45cff"></i>Point de passage / GPS</div>
+    <div><i style="background:#f0b800">!</i>Objectif de mission</div>
+    <div><i style="background:#2fb84f">☎</i>Téléphone (mission)</div>
+    <div><i style="background:#e0362c">H</i>Hôpital</div>
+    <div><i style="background:#2a5fd0">P</i>Commissariat</div>
+    <div><i style="background:#e0a020">G</i>Garage</div>
+  </div>
+  <div id="wmhelp"><b>Molette / + −</b> zoom · <b>Glisser / flèches</b> déplacer · <b>Clic</b> point de passage · <b>Clic droit</b> l'enlever · <b>Espace</b> recentrer · <b>Tab</b> fermer</div>
+</div>
+
+<div id="menu">
+  <h1 class="outline">BRICK CITY<br><span>HEAT</span></h1>
+  <p>Une péninsule tropicale : la métropole de Port-Azur et son île-barrière, le Grand Lac, le Marais des Hérons, les Cayes reliées par de longs ponts, un aéroport, une base spatiale, un stade et une grande roue. Vole des voitures, décroche les téléphones verts pour des missions, ramasse les briques d'or… et sème la police.</p>
+  <button id="play">JOUER</button>
+  <div id="loading">Construction de la ville…</div>
+  <div class="ctl">
+    <b>ZQSD / WASD</b> se déplacer &nbsp;·&nbsp; <b>E</b> voler / sortir d'une voiture &nbsp;·&nbsp; <b>Espace</b> frein à main &nbsp;·&nbsp; <b>Tab</b> carte<br>
+    <b>Manette</b> : branche-la et appuie sur A &nbsp;·&nbsp; <b>Téléphone vert</b> = mission &nbsp;·&nbsp; <b>Flèche jaune</b> = objectif &nbsp;·&nbsp; écraser des passants fait monter les étoiles
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
