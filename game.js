@@ -110,11 +110,129 @@ const sidewalkTex = canvasTex(576, 576, (g, w, h) => {
   g.strokeStyle = '#eceef0'; g.lineWidth = 10; g.strokeRect(5, 5, w - 10, h - 10);
 });
 
+/* --------------------- TEXTURES PROCÉDURALES (shader) --------------------- */
+// Détail calculé dans le shader à partir de la position (monde, ou locale pour les objets mobiles) :
+// pas d'UV nécessaires, rien ne s'étire sur les blocs mis à l'échelle, aucune image à charger.
+// Chaque mode donne une teinte (txC), un écart de rugosité (txR) et une hauteur de relief (txB, en unités monde).
+const TX_COMMON = `
+varying vec3 vTxP;
+varying float vTxS;
+float txH(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float txN(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(txH(i), txH(i + vec3(1, 0, 0)), f.x), mix(txH(i + vec3(0, 1, 0)), txH(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(txH(i + vec3(0, 0, 1)), txH(i + vec3(1, 0, 1)), f.x), mix(txH(i + vec3(0, 1, 1)), txH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float txF(vec3 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * txN(p); p = p * 2.03 + 1.7; a *= 0.5; } return s; }
+// joint fin autour de chaque entier de x (anticrénelé, s'efface quand il devient plus fin qu'un pixel)
+float txLine(float x, float w) { float fw = fwidth(x); float d = abs(fract(x + 0.5) - 0.5); return (1.0 - smoothstep(w, w + fw, d)) * (1.0 - smoothstep(0.25, 0.6, fw)); }
+vec3 txPerturb(vec3 sp, vec3 sn, vec2 dH, float fd) {
+  vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp));
+  vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
+  float det = dot(sx, r1) * fd;
+  return normalize(abs(det) * sn - sign(det) * (dH.x * r1 + dH.y * r2));
+}`;
+const TX_MODES = {
+  // immeubles et décor : briques sur les grandes façades, crépi partout, gravier sur les toits, coulures
+  wall: `
+    float vert = 1.0 - abs(txNw.y);
+    vec2 hz = normalize(vec2(-txNw.z, txNw.x) + 1e-5);
+    float u = dot(vTxP.xz, hz);
+    float row = vTxP.y / 0.6, rowI = floor(row), col = u / 1.6 + 0.5 * mod(rowI, 2.0);
+    float bk = smoothstep(1.5, 2.5, vTxS) * vert;
+    float seam = max(txLine(row, 0.06), txLine(col, 0.03));
+    float brick = txH(vec3(floor(col), rowI, floor(dot(vTxP.xz, txNw.xz) * 0.5)));
+    float grain = txN(vTxP * 9.0), big = txF(vTxP * 0.12), streak = txN(vec3(u * 2.2, vTxP.y * 0.12, 0.0));
+    float top = smoothstep(0.6, 0.9, abs(txNw.y)), grav = txF(vTxP * 1.6);
+    txC *= mix(0.8, 1.1, big);
+    txC *= 1.0 + (grain - 0.5) * 0.14 * txFd;
+    txC *= mix(1.0, mix(0.8, 1.1, brick), bk);
+    txC *= 1.0 - 0.38 * seam * bk;
+    txC *= 1.0 - 0.2 * smoothstep(0.5, 0.85, streak) * vert;
+    txC *= mix(1.0, mix(0.72, 1.1, grav), top);
+    txR = (grain - 0.5) * 0.16 + 0.12 * seam * bk;
+    txB = (grain * 0.006 + grav * 0.03 * top - seam * bk * 0.03) * txFd;`,
+  // voitures, personnages, objets mobiles : plastique légèrement granuleux, peau d'orange, rayures douces
+  plastic: `
+    float g = txN(vTxP * 28.0), s = txF(vTxP * 3.0);
+    txC *= (1.0 + (g - 0.5) * 0.05) * mix(0.93, 1.03, s);
+    txR = (g - 0.5) * 0.08 + (s - 0.5) * 0.1;
+    txB = g * 0.0015 * txFd;`,
+  // relief : herbe, terre, sable — grandes taches, touffes, brins
+  ground: `
+    float big = txF(vTxP * 0.05), mid = txF(vTxP * 0.35), fine = txN(vTxP * 6.0), blade = txH(floor(vTxP * 22.0));
+    txC *= mix(0.74, 1.16, big) * mix(0.8, 1.12, mid);
+    txC *= 1.0 + (blade - 0.5) * 0.18 * txFd + (fine - 0.5) * 0.22;
+    txR = (fine - 0.5) * 0.1;
+    txB = (mid * 0.06 + fine * 0.015) * txFd;`,
+  // chaussée : granulats, taches d'huile, rapiéçages, fissures
+  asphalt: `
+    float sp = txH(floor(vTxP * 10.0)), ag = txN(vTxP * 2.5), st = txF(vTxP * 0.08), pt = txF(vTxP * 0.6);
+    float cr = 1.0 - abs(2.0 * txN(vec3(vTxP.x * 0.35, 3.1, vTxP.z * 0.35)) - 1.0);
+    float crack = smoothstep(0.965, 0.992, cr) * smoothstep(0.6, 0.75, txN(vTxP * 0.07)) * txFd;
+    txC *= mix(0.78, 1.1, st);
+    txC *= 1.0 + (sp - 0.5) * 0.24 * txFd + (ag - 0.5) * 0.16;
+    txC *= 1.0 - 0.45 * crack;
+    txC *= mix(1.0, 0.84, smoothstep(0.55, 0.72, pt));
+    txR = (sp - 0.5) * 0.12 - 0.15 * smoothstep(0.6, 0.8, st);
+    txB = (pt * 0.012 - crack * 0.02) * txFd;`,
+  // trottoirs : béton granuleux et salissures
+  paving: `
+    float g = txN(vTxP * 7.0), st = txF(vTxP * 0.15), sp = txH(floor(vTxP * 16.0));
+    txC *= mix(0.78, 1.07, st) * (1.0 + (g - 0.5) * 0.18) * (1.0 + (sp - 0.5) * 0.1 * txFd);
+    txR = (g - 0.5) * 0.1;
+    txB = g * 0.008 * txFd;`,
+  // troncs : fibres verticales de l'écorce
+  bark: `
+    float b = txN(vec3(vTxP.x * 7.0, vTxP.y * 0.9, vTxP.z * 7.0)), k = txN(vTxP * 3.0);
+    txC *= mix(0.68, 1.1, b) * mix(0.9, 1.05, k);
+    txR = 0.1;
+    txB = b * 0.035 * txFd;`,
+  // feuillage : marbrures et petites feuilles
+  leaf: `
+    float m = txN(vTxP * 2.5), f = txH(floor(vTxP * 12.0)), b = txN(vTxP * 5.0);
+    txC *= mix(0.72, 1.18, m) * (1.0 + (f - 0.5) * 0.2 * txFd);
+    txB = b * 0.03 * txFd;`,
+  // vitres : reflets irréguliers et traces
+  glass: `
+    float s = txF(vTxP * 0.3), d = txN(vTxP * 2.0);
+    txC *= mix(0.85, 1.1, s);
+    txR = (d - 0.5) * 0.16;`,
+};
+const TX_LOCAL = { plastic: true };
+function texturize(m, mode) {
+  const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey.bind(m), local = !!TX_LOCAL[mode];
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev.call(m, sh, r);
+    sh.vertexShader = 'varying vec3 vTxP;\nvarying float vTxS;\n' + sh.vertexShader.replace('#include <project_vertex>', `{
+        vec4 txWp = vec4(transformed, 1.0);
+        vTxS = 1.0;
+        #ifdef USE_INSTANCING
+          vTxS = length(instanceMatrix[1].xyz);
+          ${local ? '' : 'txWp = instanceMatrix * txWp;'}
+        #endif
+        vTxP = ${local ? 'txWp.xyz' : '(modelMatrix * txWp).xyz'};
+      }
+      #include <project_vertex>`);
+    sh.fragmentShader = TX_COMMON + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 txC = vec3(1.0); float txR = 0.0, txB = 0.0;
+        vec3 txNw = normalize(cross(dFdx(vTxP), dFdy(vTxP)));
+        float txFd = 1.0 - smoothstep(60.0, 240.0, length(vViewPosition));
+        { ${TX_MODES[mode]} }
+        diffuseColor.rgb *= txC;`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + txR, 0.04, 1.0);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = txPerturb(-vViewPosition, normal, vec2(dFdx(txB), dFdy(txB)), faceDirection);');
+  };
+  m.customProgramCacheKey = () => prevKey() + '|tx-' + mode;
+  return m;
+}
+
 /* ---------------------------- MATERIALS --------------------------- */
 const matCache = new Map();
 function mat(color, extra) {
   const key = color + (extra ? JSON.stringify(extra) : '');
-  if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0, ...extra }));
+  if (!matCache.has(key)) matCache.set(key, texturize(new THREE.MeshStandardMaterial({ color, roughness: 0.32, metalness: 0, ...extra }), 'plastic'));
   return matCache.get(key);
 }
 const glassMat = new THREE.MeshStandardMaterial({ color: '#8fc6ff', roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.45 });
@@ -167,8 +285,9 @@ class Batch {
   }
 }
 const G_BOX = new THREE.BoxGeometry(1, 1, 1), G_CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 20);
-const M_SOLID = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.78 });
-const M_GLASSI = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.25, metalness: 0.1 });
+const M_SOLID = texturize(new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.78 }), 'wall');
+const M_BARK = texturize(new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.85 }), 'bark');
+const M_GLASSI = texturize(new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.25, metalness: 0.1 }), 'glass');
 const M_LITI = new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.3, emissive: '#ffe0a0', emissiveIntensity: 0.35 });
 let B_BOX, B_CYL, B_CYLG, B_GLASS, B_LIT;
 function newBatches() { B_BOX = new Batch(G_BOX, M_SOLID); B_CYL = new Batch(G_CYL, M_SOLID); B_CYLG = new Batch(G_CYL, M_GLASSI); B_GLASS = new Batch(G_BOX, M_GLASSI, false); B_LIT = new Batch(G_BOX, M_LITI, false); newVegBatches(); }
@@ -223,11 +342,11 @@ const G_TUFT = (() => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 })();
 const G_LEAF = new THREE.IcosahedronGeometry(0.5, 0), G_CONE = new THREE.ConeGeometry(0.5, 1, 8), G_TRUNK = new THREE.CylinderGeometry(0.32, 0.5, 1, 7);
-const M_LEAF = windMat({ color: '#fff', roughness: 0.85, flatShading: true }, 'leaf');
-const M_FROND = windMat({ color: '#fff', roughness: 0.7, side: THREE.DoubleSide }, 'frond');
-const M_TUFT = windMat({ color: '#fff', roughness: 0.9, side: THREE.DoubleSide }, 'tuft');
+const M_LEAF = texturize(windMat({ color: '#fff', roughness: 0.85, flatShading: true }, 'leaf'), 'leaf');
+const M_FROND = texturize(windMat({ color: '#fff', roughness: 0.7, side: THREE.DoubleSide }, 'frond'), 'leaf');
+const M_TUFT = texturize(windMat({ color: '#fff', roughness: 0.9, side: THREE.DoubleSide }, 'tuft'), 'leaf');
 let B_LEAF, B_CONE, B_TRUNK, B_FROND, B_TUFT;
-function newVegBatches() { B_LEAF = new Batch(G_LEAF, M_LEAF); B_CONE = new Batch(G_CONE, M_LEAF); B_TRUNK = new Batch(G_TRUNK, M_SOLID); B_FROND = new Batch(G_FROND, M_FROND); B_TUFT = new Batch(G_TUFT, M_TUFT, false); }
+function newVegBatches() { B_LEAF = new Batch(G_LEAF, M_LEAF); B_CONE = new Batch(G_CONE, M_LEAF); B_TRUNK = new Batch(G_TRUNK, M_BARK); B_FROND = new Batch(G_FROND, M_FROND); B_TUFT = new Batch(G_TUFT, M_TUFT, false); }
 const LEAF_GREENS = ['#2f7533', '#3c8636', '#4a923c', '#2a6a30', '#58993f', '#3f7d26', '#66903a'];
 
 /* ---------------------------- OBSTACLES --------------------------- */
@@ -1490,11 +1609,11 @@ function buildBlock(b) {
 
 /* ------------------------------ CHUNKS ---------------------------- */
 const swGeo = new THREE.PlaneGeometry(36, 36).rotateX(-Math.PI / 2);
-const roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 });
-const bridgeMat = new THREE.MeshStandardMaterial({ map: bridgeTex, roughness: 0.85 });
-const intMat = new THREE.MeshStandardMaterial({ map: interTex, roughness: 0.85 });
-const swMat = new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.8 });
-const terMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+const roadMat = texturize(new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.85 }), 'asphalt');
+const bridgeMat = texturize(new THREE.MeshStandardMaterial({ map: bridgeTex, roughness: 0.85 }), 'asphalt');
+const intMat = texturize(new THREE.MeshStandardMaterial({ map: interTex, roughness: 0.85 }), 'asphalt');
+const swMat = texturize(new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.8 }), 'paving');
+const terMat = texturize(new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), 'ground');
 // géométrie fusionnée (routes, carrefours, terrain)
 class Geo {
   constructor() { this.p = []; this.uv = []; this.c = []; this.ix = []; }

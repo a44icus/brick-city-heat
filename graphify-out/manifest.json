@@ -14,15 +14,39 @@
     "ast_empty": true
   },
   "game.js": {
-    "mtime": 1796664519.9026651,
-    "seen": 1796664532.6208704,
-    "ast_hash": "3044a44bd31a6c99fdaad2fa78612b7b",
-    "semantic_hash": "3044a44bd31a6c99fdaad2fa78612b7b"
+    "mtime": 1796665212.3811214,
+    "seen": 1796665280.64587,
+    "ast_hash": "af715ccab31ea2d26f1d515fd3ea3333",
+    "semantic_hash": ""
   },
   "serve.js": {
     "mtime": 1796657343.5306053,
     "seen": 1796664532.6212304,
     "ast_hash": "309d9597bca1cae3c8f1145763201adb",
     "semantic_hash": "309d9597bca1cae3c8f1145763201adb"
+  },
+  ".claude/CLAUDE.md": {
+    "mtime": 1796664520.4621863,
+    "seen": 1796665280.6458766,
+    "ast_hash": "9b31786b637be3c13978bec4c2330752",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796664520.3331754,
+    "seen": 1796665280.6458788,
+    "ast_hash": "83002ea5db332b40a385c8bc35c52169",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1796664714.282091,
+    "seen": 1796665280.645881,
+    "ast_hash": "e74ff3aea7599655cfb9922fb15933a3",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1796664181.0689082,
+    "seen": 1796665280.6458824,
+    "ast_hash": "1645e6d267964e276670006bfb4c7e31",
+    "semantic_hash": ""
   }
 }
