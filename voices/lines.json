@@ -1,0 +1,189 @@
+{
+ "callers": [
+  {
+   "id": "tony",
+   "name": "BIG TONY",
+   "voice": [
+    "Guy",
+    "David",
+    "Mark",
+    "Zira"
+   ],
+   "pitch": "-30%",
+   "rate": "0.9",
+   "lines": {
+    "courier": [
+     "Hello? It's Big Tony. Listen good, kid.",
+     "I got a package that needs to cross town. Fast.",
+     "The address is on your map. And you don't open it!"
+    ],
+    "steal": [
+     "It's Tony. I spotted a real beauty for you.",
+     "A yellow sports car, parked close by. Grab it and bring it to the garage.",
+     "Not a scratch on it, capisce?"
+    ],
+    "wreck": [
+     "Tony here. Some people around here owe me money.",
+     "Blow up three of their cars. Make sure they get the message."
+    ],
+    "heat": [
+     "Kid, it's Tony. Somebody ratted you out to the cops.",
+     "They're all over you. Lose them, and fast!"
+    ]
+   },
+   "play": 0.78
+  },
+  {
+   "id": "rosa",
+   "name": "MAMA ROSA",
+   "voice": [
+    "Jenny",
+    "Aria",
+    "Zira"
+   ],
+   "pitch": "-8%",
+   "rate": "0.95",
+   "lines": {
+    "courier": [
+     "Sweetheart, it's Mama Rosa.",
+     "I have a little package to deliver. The client does not like to wait.",
+     "Go now, and be careful!"
+    ],
+    "steal": [
+     "Hello, my darling? It's Rosa.",
+     "My nephew wants a yellow car for his birthday. There is one right near you.",
+     "Bring it to the garage. Mama is counting on you."
+    ],
+    "wreck": [
+     "It's Rosa. Those punks in the neighborhood disrespected me.",
+     "Three cars on fire, and we say no more about it."
+    ],
+    "heat": [
+     "Sweetheart, the police are looking everywhere for you!",
+     "Hide! Lose them before they catch you!"
+    ]
+   },
+   "play": 1.0
+  },
+  {
+   "id": "doc",
+   "name": "THE DOC",
+   "voice": [
+    "David",
+    "Mark",
+    "Guy",
+    "Zira"
+   ],
+   "pitch": "+5%",
+   "rate": "1.15",
+   "lines": {
+    "courier": [
+     "Yes, hello, it's the Doc, I'll be quick.",
+     "A briefcase. Very fragile. Urgent delivery.",
+     "The spot is marked. The clock is ticking!"
+    ],
+    "steal": [
+     "The Doc. Listen, a yellow sports car just parked near you.",
+     "I need it for a little experiment. To the garage, quickly!"
+    ],
+    "wreck": [
+     "Doc here. I need spare parts.",
+     "Blow up three cars. I'll pick up what's left."
+    ],
+    "heat": [
+     "It's the Doc! Bad news, your description is all over the radio.",
+     "Every cop in the city is after you. Disappear!"
+    ]
+   },
+   "play": 0.88
+  },
+  {
+   "id": "lola",
+   "name": "LOLA",
+   "voice": [
+    "Aria",
+    "Jenny",
+    "Zira"
+   ],
+   "pitch": "+0%",
+   "rate": "1.05",
+   "lines": {
+    "courier": [
+     "Hey handsome, it's Lola.",
+     "I have an envelope that needs to get somewhere. Quietly.",
+     "You'll find the address on your map. Kisses."
+    ],
+    "steal": [
+     "It's Lola. You see that yellow sports car nearby?",
+     "The owner upset me. Steal it and drop it at the garage."
+    ],
+    "wreck": [
+     "Lola. I feel like fireworks tonight.",
+     "Three cars going boom. Make me dream."
+    ],
+    "heat": [
+     "Honey, it's Lola. The cops just came by the club.",
+     "They're looking for you. Lose them, I'll be waiting."
+    ]
+   },
+   "play": 1.04
+  }
+ ],
+ "peds": [
+  {
+   "id": "pm",
+   "voice": [
+    "David",
+    "Mark",
+    "Guy",
+    "Zira"
+   ],
+   "pitch": "-25%",
+   "rate": "1.1",
+   "lines": {
+    "panic": [
+     "Help!",
+     "He's crazy!",
+     "Somebody call the cops!",
+     "Run!"
+    ],
+    "angry": [
+     "Hey! Watch where you're going!",
+     "Hey! That's my car!"
+    ],
+    "chat": [
+     "What a lousy weather.",
+     "Did you see the game last night?"
+    ]
+   },
+   "play": 0.8
+  },
+  {
+   "id": "pf",
+   "voice": [
+    "Jenny",
+    "Aria",
+    "Zira"
+   ],
+   "pitch": "+5%",
+   "rate": "1.1",
+   "lines": {
+    "panic": [
+     "Help!",
+     "Somebody help me!",
+     "He's got a gun!",
+     "Call the police!"
+    ],
+    "angry": [
+     "Are you out of your mind?",
+     "Hey! That's my car!"
+    ],
+    "chat": [
+     "This city gets dirtier every day.",
+     "Are you coming tonight?"
+    ]
+   },
+   "play": 1.05
+  }
+ ]
+}

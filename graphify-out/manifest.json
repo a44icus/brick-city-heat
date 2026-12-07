@@ -14,9 +14,9 @@
     "ast_empty": true
   },
   "game.js": {
-    "mtime": 1796665890.8540747,
-    "seen": 1796666041.537459,
-    "ast_hash": "a46f78df406eb7d5355b50c2de224d3d",
+    "mtime": 1796671561.6187904,
+    "seen": 1796671602.3369796,
+    "ast_hash": "3fcdf5270c0b7779197900778a0c59e1",
     "semantic_hash": ""
   },
   "serve.js": {
@@ -44,9 +44,351 @@
     "semantic_hash": ""
   },
   "index.html": {
-    "mtime": 1796665706.0230882,
-    "seen": 1796666041.5374715,
-    "ast_hash": "4a224eb412d597d66c7555f033a6e584",
+    "mtime": 1796671158.499688,
+    "seen": 1796671358.7472637,
+    "ast_hash": "a0881bc049f65b77154487643d7a1be2",
+    "semantic_hash": ""
+  },
+  "voices/gen-voices.ps1": {
+    "mtime": 1796670784.5671344,
+    "seen": 1796671358.7472339,
+    "ast_hash": "71e79bead1250feca95811d7210ce3ff",
+    "semantic_hash": ""
+  },
+  "voices/lines.json": {
+    "mtime": 1796670932.7658517,
+    "seen": 1796671358.7472382,
+    "ast_hash": "79e2e3708d7f34fe2fd2e46d06ceaa6a",
+    "semantic_hash": ""
+  },
+  "voices/used.json": {
+    "mtime": 1796670934.7356203,
+    "seen": 1796671358.7472422,
+    "ast_hash": "b05c2f591807f307534522ddb68ee7c0",
+    "semantic_hash": ""
+  },
+  "voices/doc_courier_0.wav": {
+    "mtime": 1796670934.224332,
+    "seen": 1796671358.7472682,
+    "ast_hash": "9c82eab029b62c140b201178cf8d7aab",
+    "semantic_hash": ""
+  },
+  "voices/doc_courier_1.wav": {
+    "mtime": 1796670934.2419252,
+    "seen": 1796671358.747272,
+    "ast_hash": "5cdf3e0f9dbc3c54e7129ad78bd66dd5",
+    "semantic_hash": ""
+  },
+  "voices/doc_courier_2.wav": {
+    "mtime": 1796670934.2579231,
+    "seen": 1796671358.7472763,
+    "ast_hash": "b5425283119fafeede806fa6bc5b72bd",
+    "semantic_hash": ""
+  },
+  "voices/doc_heat_0.wav": {
+    "mtime": 1796670934.3635304,
+    "seen": 1796671358.7472804,
+    "ast_hash": "beba1dc0c8efea045b7b095a2a854f4f",
+    "semantic_hash": ""
+  },
+  "voices/doc_heat_1.wav": {
+    "mtime": 1796670934.3800411,
+    "seen": 1796671358.7472844,
+    "ast_hash": "0f6db208c00f8fe9d4d1315357d4f2c1",
+    "semantic_hash": ""
+  },
+  "voices/doc_steal_0.wav": {
+    "mtime": 1796670934.2814624,
+    "seen": 1796671358.7472882,
+    "ast_hash": "d4eeed2b21715cb9582d85ec3c8ca4d6",
+    "semantic_hash": ""
+  },
+  "voices/doc_steal_1.wav": {
+    "mtime": 1796670934.310498,
+    "seen": 1796671358.7472925,
+    "ast_hash": "70cf996bc537a8461c2095ed69b5f25c",
+    "semantic_hash": ""
+  },
+  "voices/doc_wreck_0.wav": {
+    "mtime": 1796670934.324015,
+    "seen": 1796671358.7472966,
+    "ast_hash": "85e16a6e82f537e9c18a37e9c6fa915f",
+    "semantic_hash": ""
+  },
+  "voices/doc_wreck_1.wav": {
+    "mtime": 1796670934.3425314,
+    "seen": 1796671358.7473004,
+    "ast_hash": "0894bb4936a65c8c179c9f51271a3605",
+    "semantic_hash": ""
+  },
+  "voices/lola_courier_0.wav": {
+    "mtime": 1796670934.3930416,
+    "seen": 1796671358.7473044,
+    "ast_hash": "96b723638dc2cd5f00b9b8c9179a96ef",
+    "semantic_hash": ""
+  },
+  "voices/lola_courier_1.wav": {
+    "mtime": 1796670934.4126365,
+    "seen": 1796671358.7473085,
+    "ast_hash": "ac70c5a211357c3cf80785662d1c2029",
+    "semantic_hash": ""
+  },
+  "voices/lola_courier_2.wav": {
+    "mtime": 1796670934.42862,
+    "seen": 1796671358.747314,
+    "ast_hash": "3f5cdcaf427354f9680ecf9eeb69ebe9",
+    "semantic_hash": ""
+  },
+  "voices/lola_heat_0.wav": {
+    "mtime": 1796670934.548371,
+    "seen": 1796671358.7473178,
+    "ast_hash": "8382f317d4c7eaaba43b5d91c3454870",
+    "semantic_hash": ""
+  },
+  "voices/lola_heat_1.wav": {
+    "mtime": 1796670934.56537,
+    "seen": 1796671358.7473218,
+    "ast_hash": "bd7358ca997d3a5a11d9a3318235852a",
+    "semantic_hash": ""
+  },
+  "voices/lola_steal_0.wav": {
+    "mtime": 1796670934.4512053,
+    "seen": 1796671358.7473257,
+    "ast_hash": "5472fa73bbae26f8bf3a4b418031d70a",
+    "semantic_hash": ""
+  },
+  "voices/lola_steal_1.wav": {
+    "mtime": 1796670934.4792023,
+    "seen": 1796671358.7473297,
+    "ast_hash": "cce403bd7dd2ec7d452487393c79eb10",
+    "semantic_hash": ""
+  },
+  "voices/lola_wreck_0.wav": {
+    "mtime": 1796670934.4952207,
+    "seen": 1796671358.7473333,
+    "ast_hash": "e019336709ea251425b38e4fae5ea0ef",
+    "semantic_hash": ""
+  },
+  "voices/lola_wreck_1.wav": {
+    "mtime": 1796670934.5283725,
+    "seen": 1796671358.747337,
+    "ast_hash": "bbf645c358a0cc5068031de1611e8113",
+    "semantic_hash": ""
+  },
+  "voices/pf_angry_0.wav": {
+    "mtime": 1796670934.6875794,
+    "seen": 1796671358.747341,
+    "ast_hash": "555601c17c88da3ac51a9cf058ec8e9f",
+    "semantic_hash": ""
+  },
+  "voices/pf_angry_1.wav": {
+    "mtime": 1796670934.69958,
+    "seen": 1796671358.747345,
+    "ast_hash": "2dccff0900c2d92e7588e4383ccd7e62",
+    "semantic_hash": ""
+  },
+  "voices/pf_chat_0.wav": {
+    "mtime": 1796670934.7126257,
+    "seen": 1796671358.747349,
+    "ast_hash": "da8d9073bde2cc6a609f5e126d15e889",
+    "semantic_hash": ""
+  },
+  "voices/pf_chat_1.wav": {
+    "mtime": 1796670934.7246385,
+    "seen": 1796671358.747353,
+    "ast_hash": "7ac14ee34873daf7fe73f346eabf239c",
+    "semantic_hash": ""
+  },
+  "voices/pf_panic_0.wav": {
+    "mtime": 1796670934.651569,
+    "seen": 1796671358.747357,
+    "ast_hash": "c9424b8da3f9ba2c80dbf4fb7f894ef0",
+    "semantic_hash": ""
+  },
+  "voices/pf_panic_1.wav": {
+    "mtime": 1796670934.6605678,
+    "seen": 1796671358.747361,
+    "ast_hash": "4eb003748bb84ecdfecb14d3245836d6",
+    "semantic_hash": ""
+  },
+  "voices/pf_panic_2.wav": {
+    "mtime": 1796670934.6685793,
+    "seen": 1796671358.7473648,
+    "ast_hash": "f226ffe9383c7115a61ebe327e4cd21a",
+    "semantic_hash": ""
+  },
+  "voices/pf_panic_3.wav": {
+    "mtime": 1796670934.676571,
+    "seen": 1796671358.7473688,
+    "ast_hash": "a777f8446d1d721f109ebed0448ed56d",
+    "semantic_hash": ""
+  },
+  "voices/pm_angry_0.wav": {
+    "mtime": 1796670934.6093738,
+    "seen": 1796671358.7473724,
+    "ast_hash": "94ae174ce701c2ce78a1cf61f692fee0",
+    "semantic_hash": ""
+  },
+  "voices/pm_angry_1.wav": {
+    "mtime": 1796670934.6209562,
+    "seen": 1796671358.7473757,
+    "ast_hash": "4762cb92bd03d47a21682cfd39f15da0",
+    "semantic_hash": ""
+  },
+  "voices/pm_chat_0.wav": {
+    "mtime": 1796670934.629572,
+    "seen": 1796671358.7473793,
+    "ast_hash": "0b2584d299dc875dfa9f7e2a0d7c85a9",
+    "semantic_hash": ""
+  },
+  "voices/pm_chat_1.wav": {
+    "mtime": 1796670934.6425676,
+    "seen": 1796671358.747383,
+    "ast_hash": "1c10be1c29a5df22148d58272372e375",
+    "semantic_hash": ""
+  },
+  "voices/pm_panic_0.wav": {
+    "mtime": 1796670934.5743718,
+    "seen": 1796671358.7473867,
+    "ast_hash": "50e071d5da3b289c50808ca66f87ff47",
+    "semantic_hash": ""
+  },
+  "voices/pm_panic_1.wav": {
+    "mtime": 1796670934.5813704,
+    "seen": 1796671358.7473905,
+    "ast_hash": "1299644f9cfb0d2bf75c934896a65edc",
+    "semantic_hash": ""
+  },
+  "voices/pm_panic_2.wav": {
+    "mtime": 1796670934.5923724,
+    "seen": 1796671358.7473955,
+    "ast_hash": "cfb2537dc57d8fc775fba072bd0ed6d6",
+    "semantic_hash": ""
+  },
+  "voices/pm_panic_3.wav": {
+    "mtime": 1796670934.5983737,
+    "seen": 1796671358.7473993,
+    "ast_hash": "154de99a169935bd42aedbbc6ad625bf",
+    "semantic_hash": ""
+  },
+  "voices/rosa_courier_0.wav": {
+    "mtime": 1796670933.9576335,
+    "seen": 1796671358.747403,
+    "ast_hash": "b87572e5c4f70e8e60bfb3dd5587f766",
+    "semantic_hash": ""
+  },
+  "voices/rosa_courier_1.wav": {
+    "mtime": 1796670934.0179899,
+    "seen": 1796671358.7474062,
+    "ast_hash": "475abab737d9d1fd10f19f71f2065949",
+    "semantic_hash": ""
+  },
+  "voices/rosa_courier_2.wav": {
+    "mtime": 1796670934.0395484,
+    "seen": 1796671358.74741,
+    "ast_hash": "53a400d6e5c23b6290df1a0077e8c6ed",
+    "semantic_hash": ""
+  },
+  "voices/rosa_heat_0.wav": {
+    "mtime": 1796670934.188695,
+    "seen": 1796671358.7474134,
+    "ast_hash": "6248b57d24a26b223bec656678fa0419",
+    "semantic_hash": ""
+  },
+  "voices/rosa_heat_1.wav": {
+    "mtime": 1796670934.2042542,
+    "seen": 1796671358.7474177,
+    "ast_hash": "edfaab80ff86a19d5136156699967790",
+    "semantic_hash": ""
+  },
+  "voices/rosa_steal_0.wav": {
+    "mtime": 1796670934.061546,
+    "seen": 1796671358.7474213,
+    "ast_hash": "abdd017fc5fe262701e64d2e0aafba46",
+    "semantic_hash": ""
+  },
+  "voices/rosa_steal_1.wav": {
+    "mtime": 1796670934.0935445,
+    "seen": 1796671358.7474246,
+    "ast_hash": "1b68fe4f7fa1867968116595a2c76f70",
+    "semantic_hash": ""
+  },
+  "voices/rosa_steal_2.wav": {
+    "mtime": 1796670934.1201062,
+    "seen": 1796671358.7474282,
+    "ast_hash": "fbb5b12ec76a3550abc3a21089157088",
+    "semantic_hash": ""
+  },
+  "voices/rosa_wreck_0.wav": {
+    "mtime": 1796670934.1486957,
+    "seen": 1796671358.7474318,
+    "ast_hash": "e012ce366de221e90a794c17bc0d6361",
+    "semantic_hash": ""
+  },
+  "voices/rosa_wreck_1.wav": {
+    "mtime": 1796670934.1706967,
+    "seen": 1796671358.7474353,
+    "ast_hash": "97f2a5b1ce120adc0e6e2aa9c00282f5",
+    "semantic_hash": ""
+  },
+  "voices/tony_courier_0.wav": {
+    "mtime": 1796670933.703871,
+    "seen": 1796671358.747439,
+    "ast_hash": "c27f51c849ba6d6431f8b9acb3ee1733",
+    "semantic_hash": ""
+  },
+  "voices/tony_courier_1.wav": {
+    "mtime": 1796670933.7399657,
+    "seen": 1796671358.7474427,
+    "ast_hash": "835e4ae70c53a4432a5e26aac56e9b79",
+    "semantic_hash": ""
+  },
+  "voices/tony_courier_2.wav": {
+    "mtime": 1796670933.769967,
+    "seen": 1796671358.7474463,
+    "ast_hash": "0ef31ed658c780804438fcbca3de019e",
+    "semantic_hash": ""
+  },
+  "voices/tony_heat_0.wav": {
+    "mtime": 1796670933.9155333,
+    "seen": 1796671358.74745,
+    "ast_hash": "27b0f600189176d9e3a31433cb7dbc41",
+    "semantic_hash": ""
+  },
+  "voices/tony_heat_1.wav": {
+    "mtime": 1796670933.9361048,
+    "seen": 1796671358.747454,
+    "ast_hash": "38c7f317563a44096c46df488f888d4d",
+    "semantic_hash": ""
+  },
+  "voices/tony_steal_0.wav": {
+    "mtime": 1796670933.792969,
+    "seen": 1796671358.7474575,
+    "ast_hash": "47bf6397181e0da52cc0b6b6e0cfde45",
+    "semantic_hash": ""
+  },
+  "voices/tony_steal_1.wav": {
+    "mtime": 1796670933.825535,
+    "seen": 1796671358.747461,
+    "ast_hash": "daafd59f645175595c7d978a3f666d1d",
+    "semantic_hash": ""
+  },
+  "voices/tony_steal_2.wav": {
+    "mtime": 1796670933.8395422,
+    "seen": 1796671358.747465,
+    "ast_hash": "9901319e8cfbe7549e89b0f4d612f371",
+    "semantic_hash": ""
+  },
+  "voices/tony_wreck_0.wav": {
+    "mtime": 1796670933.8595297,
+    "seen": 1796671358.7474685,
+    "ast_hash": "6a87430dbc7653a0c9a8facd3294d82e",
+    "semantic_hash": ""
+  },
+  "voices/tony_wreck_1.wav": {
+    "mtime": 1796670933.8905408,
+    "seen": 1796671358.747472,
+    "ast_hash": "db9578aae496c6c594e4e5029bcb4885",
     "semantic_hash": ""
   }
 }

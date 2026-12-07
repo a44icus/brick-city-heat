@@ -1,17 +1,19 @@
 {
   "0": "game.js",
-  "1": "W2",
+  "1": "clamp",
   "2": "clamp",
   "3": "box",
   "4": "clamp",
-  "5": "buildChunk",
+  "5": "updateWeapons",
   "6": "Sfx",
-  "7": "trafficAI",
   "8": "explode",
   "9": "serve.js",
+  "10": "trafficAI",
   "11": "studTex",
-  "12": "genBlocks",
+  "12": "buildLattice",
   "13": "mat",
   "14": "stylizeScene",
-  "15": "updateXray"
+  "15": "openMap",
+  "17": "updateXray",
+  "18": "gen-voices.ps1"
 }
