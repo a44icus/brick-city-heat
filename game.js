@@ -114,7 +114,12 @@ const sidewalkTex = canvasTex(576, 576, (g, w, h) => {
 // Détail calculé dans le shader à partir de la position (monde, ou locale pour les objets mobiles) :
 // pas d'UV nécessaires, rien ne s'étire sur les blocs mis à l'échelle, aucune image à charger.
 // Chaque mode donne une teinte (txC), un écart de rugosité (txR) et une hauteur de relief (txB, en unités monde).
+// réglés chaque image par la météo : sol mouillé (0..1), ombres de nuages (force, défilement)
+const TXU = { uWet: { value: 0 }, uCloudSh: { value: 0 }, uCloudOff: { value: new THREE.Vector2() } };
 const TX_COMMON = `
+uniform float uWet;
+uniform float uCloudSh;
+uniform vec2 uCloudOff;
 varying vec3 vTxP;
 varying float vTxS;
 float txH(vec3 p) { p = fract(p * 0.3183099 + vec3(0.71, 0.113, 0.419)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -204,6 +209,7 @@ function texturize(m, mode) {
   const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey.bind(m), local = !!TX_LOCAL[mode];
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev.call(m, sh, r);
+    Object.assign(sh.uniforms, TXU);
     sh.vertexShader = 'varying vec3 vTxP;\nvarying float vTxS;\n' + sh.vertexShader.replace('#include <project_vertex>', `{
         vec4 txWp = vec4(transformed, 1.0);
         vTxS = 1.0;
@@ -220,8 +226,14 @@ function texturize(m, mode) {
         vec3 txNw = normalize(cross(dFdx(vTxP), dFdy(vTxP)));
         float txFd = 1.0 - smoothstep(60.0, 240.0, length(vViewPosition));
         { ${TX_MODES[mode]} }
-        diffuseColor.rgb *= txC;`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + txR, 0.04, 1.0);')
+        diffuseColor.rgb *= txC;
+        ${local ? `float txWetM = smoothstep(0.5, 0.9, abs(txNw.y)) * 0.6;
+        diffuseColor.rgb *= 1.0 - 0.1 * uWet * txWetM;` : `
+        // flaques : surtout sur les faces horizontales, par plaques ; ombres de nuages qui défilent
+        float txWetM = smoothstep(0.5, 0.9, abs(txNw.y)) * (0.45 + 0.55 * smoothstep(0.35, 0.6, txF(vTxP * 0.12)));
+        float txCs = smoothstep(0.42, 0.72, txF(vec3(vTxP.xz * 0.009 + uCloudOff, 0.5)));
+        diffuseColor.rgb *= (1.0 - 0.3 * uWet * txWetM) * (1.0 - uCloudSh * txCs);`}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + txR, 0.04, 1.0);\n roughnessFactor = mix(roughnessFactor, 0.07, uWet * txWetM * 0.85);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = txPerturb(-vViewPosition, normal, vec2(dFdx(txB), dFdy(txB)), faceDirection);');
   };
   m.customProgramCacheKey = () => prevKey() + '|tx-' + mode;
@@ -2265,6 +2277,18 @@ class Sfx {
     this.sirG.gain.setTargetAtTime(siren * 0.045, now, 0.15);
   }
   setMute(m) { if (this.master) this.master.gain.value = m ? 0 : 0.55; }
+  // pluie : bruit continu filtré ; tonnerre : grondement grave qui arrive après l'éclair
+  setRain(v) {
+    const C = this.ctx; if (!C) return;
+    if (!this.rainG) {
+      const s = C.createBufferSource(); s.buffer = this.noise; s.loop = true;
+      const f = C.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.5;
+      this.rainG = C.createGain(); this.rainG.gain.value = 0;
+      s.connect(f).connect(this.rainG).connect(this.master); s.start();
+    }
+    this.rainG.gain.setTargetAtTime(v * 0.09, C.currentTime, 0.5);
+  }
+  thunder(delay, vol) { this.noiseHit(3.2, 110, 'lowpass', vol, delay); this.noiseHit(1.4, 320, 'lowpass', vol * 0.5, delay); }
 }
 const sfx = new Sfx();
 
@@ -2443,6 +2467,8 @@ function onPress(e) {
   if (e.code === 'F1') { document.getElementById('help').classList.toggle('hidden'); return; }
   if (k === 'm') { muted = !muted; sfx.setMute(muted); return; }
   if (k === 'c') { camMode = 1 - camMode; return; }
+  if (k === 't') { ENV.hour = (Math.floor(ENV.hour) + 1) % 24; return; }
+  if (k === 'y') { const ks = Object.keys(WEATHERS); setWeather(ks[(ks.indexOf(ENV.w) + 1) % ks.length], true); return; }
   if (state !== 'play' || !player.alive) return;
   if (k === 'h' && player.car) sfx.horn();
   if (k === 'e' || k === 'f') {
@@ -3219,7 +3245,8 @@ let camD = 120, camZoom = 1;
 addEventListener('wheel', e => { if (!worldMapOpen && state === 'play') camZoom = clamp(camZoom * Math.exp(e.deltaY * 0.0012), 0.6, 4); }, { passive: true });
 const water = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshStandardMaterial({ color: '#2fb2f0', roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.72, depthWrite: false }));
 water.rotation.x = -Math.PI / 2; water.position.y = WATER_Y; water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
-const seabed = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), new THREE.MeshBasicMaterial({ color: '#1b74bd', fog: true }));
+const SEABED_MAT = new THREE.MeshBasicMaterial({ color: '#1b74bd', fog: true });
+const seabed = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), SEABED_MAT);
 seabed.rotation.x = -Math.PI / 2; seabed.position.y = -45; scene.add(seabed);
 function updateCamera(dt) {
   const p = ppos(), sp = Math.hypot(p.vx, p.vz), [wx, wz] = W2(p.x, p.z), th = rotAt(p.x, p.z), c = Math.cos(th), s = Math.sin(th);
@@ -3239,7 +3266,6 @@ function updateCamera(dt) {
     camera.position.set(camP.x + sx, camP.y, camP.z + sz);
     camera.lookAt(gp.x + fx * 6, gp.y + 1.5, gp.z + fz * 6);
   }
-  sun.position.set(camT.x - 70, camT.y + 200, camT.z + 35); sun.target.position.set(camT.x, camT.y, camT.z);
   water.position.x = seabed.position.x = camT.x; water.position.z = seabed.position.z = camT.z;
 }
 /* silhouette du joueur quand un immeuble le cache */
@@ -3248,13 +3274,13 @@ xray.overrideMaterial = new THREE.MeshBasicMaterial({ color: '#ffd21f', transpar
 /* ------------------------- LOOK & POST-TRAITEMENT --------------------- */
 // même rendu « illustration » que Planète : ombres violettes (jamais noires), lumière chaude,
 // halo sur les lumières vives, flou de maquette en haut et en bas de l'image, étalonnage.
-const LOOK = { uShadowTint: { value: new THREE.Vector3(0.58, 0.3, 0.82) }, uLitTint: { value: new THREE.Vector3(1.12, 0.98, 0.82) }, uStylize: { value: 1 } };
+const LOOK = { uShadowTint: { value: new THREE.Vector3(0.58, 0.3, 0.82) }, uLitTint: { value: new THREE.Vector3(1.12, 0.98, 0.82) }, uStylize: { value: 1 }, uLevel: { value: 1 } };
 const RAMP = `
   {
     float al = max(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)), 0.025);
     float lit = dot(outgoingLight - totalEmissiveRadiance, vec3(0.299, 0.587, 0.114)) / al;
     float t = smoothstep(0.16, 1.0, lit);
-    vec3 shade = diffuseColor.rgb * mix(uShadowTint, uLitTint, t) * mix(0.5, 1.14, t);
+    vec3 shade = diffuseColor.rgb * mix(uShadowTint, uLitTint, t) * mix(0.5, 1.14, t) * uLevel;
     outgoingLight = mix(outgoingLight, shade + totalEmissiveRadiance, uStylize);
   }
   #include <opaque_fragment>`;
@@ -3265,7 +3291,7 @@ function stylize(m) {
   m.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     Object.assign(sh.uniforms, LOOK);
-    sh.fragmentShader = 'uniform vec3 uShadowTint;\nuniform vec3 uLitTint;\nuniform float uStylize;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', RAMP);
+    sh.fragmentShader = 'uniform vec3 uShadowTint;\nuniform vec3 uLitTint;\nuniform float uStylize;\nuniform float uLevel;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', RAMP);
   };
   m.customProgramCacheKey = () => prevKey() + '|look';
   m.needsUpdate = true;
@@ -3286,16 +3312,16 @@ const TiltShift = {
     }`,
 };
 const Grade = {
-  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.08 } },
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.08 }, uLift: { value: 1 } },
   vertexShader: TiltShift.vertexShader,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uSat; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uSat; uniform float uLift; varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
       float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
       c.rgb = mix(vec3(l), c.rgb, uSat);
       float sh = 1.0 - smoothstep(0.0, 0.35, l), hi = smoothstep(0.35, 1.2, l);
-      c.rgb += vec3(0.035, -0.01, 0.05) * sh + vec3(0.04, 0.012, -0.03) * hi;
+      c.rgb += (vec3(0.035, -0.01, 0.05) * sh + vec3(0.04, 0.012, -0.03) * hi) * uLift;
       gl_FragColor = vec4(max(c.rgb, 0.0), c.a);
     }`,
 };
@@ -3365,6 +3391,153 @@ function renderFrame() {
   renderer.render(scene, camera);
 }
 
+/* ------------------------- JOUR / NUIT & MÉTÉO ------------------------ */
+const DAY_LEN = 720; // secondes réelles pour 24 h de jeu
+const WEATHERS = {
+  clear: { name: 'Ensoleillé', icon: '☀️', cloud: 0, rain: 0, fog: 0, storm: 0, p: 40 },
+  cloudy: { name: 'Nuageux', icon: '⛅', cloud: 0.65, rain: 0, fog: 0, storm: 0, p: 25 },
+  rain: { name: 'Pluie', icon: '🌧️', cloud: 0.9, rain: 1, fog: 0.15, storm: 0, p: 15 },
+  storm: { name: 'Orage', icon: '⛈️', cloud: 1, rain: 1, fog: 0.25, storm: 1, p: 8 },
+  fog: { name: 'Brouillard', icon: '🌫️', cloud: 0.45, rain: 0, fog: 1, storm: 0, p: 12 },
+};
+const ENV = { hour: 9.5, w: 'clear', wT: 150, cloud: 0, rain: 0, fog: 0, storm: 0, wet: 0, flash: 0, night: 0 };
+// clés horaires : ciel, couleur/intensité de l'astre, hémisphère (ciel, sol, intensité), environnement, teintes ombre / lumière
+const NIGHT_K = ['#0b1430', '#8fa8ff', 0.5, '#33447a', '#141826', 0.32, 0.1, [0.22, 0.22, 0.5], [0.62, 0.74, 1.1]];
+const DAY_K = ['#bfe6f7', '#fff4e2', 3.3, '#f4f8ff', '#a8a094', 0.42, 0.35, [0.58, 0.3, 0.82], [1.12, 0.98, 0.82]];
+const SKYK = [
+  [0, ...NIGHT_K], [4.8, ...NIGHT_K],
+  [5.6, '#3a3560', '#ff9a6a', 0.12, '#6a5a8a', '#2a2430', 0.3, 0.15, [0.4, 0.26, 0.6], [0.95, 0.75, 0.8]],
+  [6.6, '#f4a77c', '#ffb070', 1.7, '#ffd9b8', '#8a7a86', 0.38, 0.25, [0.55, 0.3, 0.72], [1.2, 0.92, 0.72]],
+  [8.5, ...DAY_K], [16.5, ...DAY_K],
+  [18.8, '#f59a68', '#ff9450', 1.6, '#ffc8a0', '#8a6e7a', 0.38, 0.25, [0.56, 0.28, 0.7], [1.25, 0.9, 0.66]],
+  [20, '#5a3f78', '#ff7a6a', 0.12, '#6a5a9a', '#262236', 0.3, 0.15, [0.38, 0.24, 0.6], [0.9, 0.72, 0.85]],
+  [21.2, ...NIGHT_K], [24, ...NIGHT_K],
+].map(k => k.map(v => typeof v === 'string' ? new THREE.Color(v) : v));
+const SUNRISE = 5.6, SUNSET = 20;
+const _k = { sky: new THREE.Color(), sun: new THREE.Color(), hs: new THREE.Color(), hg: new THREE.Color() }, _gry = new THREE.Color(), _sd = new THREE.Vector3();
+const SEABED = new THREE.Color('#1b74bd'), FOG_GRAY = new THREE.Color('#c4c9d0');
+// étoiles (visibles en vue poursuite, la nuit, par ciel dégagé)
+const stars = (() => {
+  const n = 1400, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, y = 0.08 + Math.random() * 0.92, r = Math.sqrt(1 - y * y);
+    p.set([Math.cos(a) * r * 900, y * 900, Math.sin(a) * r * 900], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const o = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  o.frustumCulled = false; o.renderOrder = -1; o.userData.styled = true; scene.add(o); return o;
+})();
+// pluie : traits calculés sur la carte graphique, fixes dans le monde (repliés dans une boîte qui suit la caméra)
+const rain = (() => {
+  const n = 9000, p = new Float32Array(n * 6), e = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    const x = Math.random() * 160, y = Math.random() * 100, z = Math.random() * 160;
+    p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aEnd', new THREE.BufferAttribute(e, 1));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uOrigin: { value: new THREE.Vector3() }, uOpacity: { value: 0 }, uWind: { value: new THREE.Vector2(4, 2) }, uColor: { value: new THREE.Color('#c8d6ea') } },
+    vertexShader: `
+      uniform float uTime; uniform vec3 uOrigin; uniform vec2 uWind; attribute float aEnd; varying float vEnd;
+      void main() {
+        vec3 p = position; vEnd = aEnd;
+        float y = mod(p.y - uTime * 42.0, 100.0);
+        vec2 xz = mod(p.xz - uOrigin.xz + uWind * (100.0 - y) * 0.03, 160.0) - 80.0;
+        vec3 w = vec3(uOrigin.x + xz.x, uOrigin.y - 12.0 + y, uOrigin.z + xz.y);
+        w += aEnd * vec3(-uWind.x * 0.08, 2.6, -uWind.y * 0.08);
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+      }`,
+    fragmentShader: `uniform float uOpacity; uniform vec3 uColor; varying float vEnd; void main() { gl_FragColor = vec4(uColor, uOpacity * (1.0 - vEnd * 0.8)); }`,
+    transparent: true, depthWrite: false,
+  });
+  const o = new THREE.LineSegments(g, m); o.frustumCulled = false; o.renderOrder = 3; o.visible = false; o.userData.styled = true; scene.add(o); return o;
+})();
+// phares de la voiture du joueur : un vrai faisceau la nuit et par mauvais temps
+const headLight = new THREE.SpotLight('#fff1c8', 0, 70, 0.6, 0.55, 1.1);
+scene.add(headLight, headLight.target);
+function setWeather(k, msg) {
+  ENV.w = k; ENV.wT = 100 + Math.random() * 140;
+  if (msg) showMsg(WEATHERS[k].icon + ' ' + WEATHERS[k].name, 2.5);
+}
+function nextWeather() {
+  const keys = Object.keys(WEATHERS).filter(k => k !== ENV.w), tot = keys.reduce((s, k) => s + WEATHERS[k].p, 0);
+  let r = Math.random() * tot; for (const k of keys) if ((r -= WEATHERS[k].p) < 0) return k;
+  return 'clear';
+}
+let _clockTxt = '';
+function updateEnv(dt, running) {
+  if (running) {
+    ENV.hour = (ENV.hour + dt * 24 / DAY_LEN) % 24;
+    if ((ENV.wT -= dt) < 0) setWeather(nextWeather(), true);
+  }
+  // la météo glisse vers sa cible (~20 s) ; le sol sèche lentement
+  const W = WEATHERS[ENV.w], kk = 1 - Math.exp(-dt * 0.12);
+  for (const f of ['cloud', 'rain', 'fog', 'storm']) ENV[f] += (W[f] - ENV[f]) * kk;
+  ENV.wet += ((ENV.rain > 0.3 ? 1 : 0) - ENV.wet) * (1 - Math.exp(-dt * (ENV.rain > 0.3 ? 0.15 : 0.012)));
+  // heure -> clés
+  const h = ENV.hour; let i = 0; while (SKYK[i + 1][0] <= h) i++;
+  const A = SKYK[i], B = SKYK[i + 1], t = (h - A[0]) / (B[0] - A[0]);
+  _k.sky.lerpColors(A[1], B[1], t); _k.sun.lerpColors(A[2], B[2], t);
+  _k.hs.lerpColors(A[4], B[4], t); _k.hg.lerpColors(A[5], B[5], t);
+  let sunI = lerp(A[3], B[3], t), hemiI = lerp(A[6], B[6], t), envI = lerp(A[7], B[7], t);
+  const sT = [0, 1, 2].map(j => lerp(A[8][j], B[8][j], t)), lT = [0, 1, 2].map(j => lerp(A[9][j], B[9][j], t));
+  ENV.night = 1 - smooth01((sunI - 0.4) / 1.4);
+  const day = 1 - ENV.night, c = ENV.cloud, r = ENV.rain, fg = ENV.fog;
+  // nuages : moins de soleil, plus de lumière diffuse, ciel gris
+  sunI *= 1 - 0.78 * c; hemiI *= 1 + 0.6 * c * day; envI *= 1 + 0.3 * c;
+  _gry.setScalar(_k.sky.r * 0.3 + _k.sky.g * 0.59 + _k.sky.b * 0.11);
+  _k.sky.lerp(_gry, 0.75 * c).multiplyScalar(1 - 0.28 * c - 0.15 * r);
+  for (let j = 0; j < 3; j++) { sT[j] = lerp(sT[j], [0.62, 0.56, 0.78][j] * (0.4 + 0.6 * day), 0.5 * c); lT[j] = lerp(lT[j], 1, 0.4 * c); }
+  // éclairs
+  if (ENV.storm > 0.5 && running && Math.random() < dt * 0.12) {
+    ENV.flash = 1; sfx.thunder(0.4 + Math.random() * 1.8, 0.7 + Math.random() * 0.5);
+  }
+  ENV.flash *= Math.exp(-dt * 7);
+  const fl = ENV.flash * (0.6 + 0.4 * Math.sin(performance.now() * 0.06));
+  // application
+  const fogCol = _gry.copy(_k.sky).lerp(FOG_GRAY.clone().multiplyScalar(0.25 + 0.75 * day), fg * 0.7);
+  scene.background.copy(_k.sky).lerp(fogCol, fg * 0.8).lerp(FOG_GRAY, fl * 0.6);
+  scene.fog.color.copy(scene.background);
+  scene.fog.near = lerp(280, 8, fg); scene.fog.far = lerp(560, 105, fg);
+  sun.color.copy(_k.sun); sun.intensity = sunI;
+  hemi.color.copy(_k.hs); hemi.groundColor.copy(_k.hg); hemi.intensity = hemiI + fl * 3.5;
+  scene.environmentIntensity = envI + fl * 0.6;
+  LOOK.uShadowTint.value.set(...sT); LOOK.uLitTint.value.set(...lT);
+  LOOK.uLevel.value = lerp(1, 0.3, ENV.night) * (1 - 0.3 * c * day) * (1 - 0.12 * r) * (1 - 0.1 * fg * day) + fl * 0.9;
+  // course de l'astre : le soleil de l'aube au crépuscule, la lune la nuit (changement quand l'intensité est au plus bas)
+  const up = h >= SUNRISE && h < SUNSET, at = up ? (h - SUNRISE) / (SUNSET - SUNRISE) : ((h - SUNSET + 24) % 24) / (24 - SUNSET + SUNRISE);
+  _sd.set(Math.cos(Math.PI * at) * 0.9, 0.22 + 0.78 * Math.sin(Math.PI * at), 0.35).normalize();
+  sun.position.copy(camT).addScaledVector(_sd, 220); sun.target.position.copy(camT);
+  // lumières de la ville, phares
+  const lights = Math.max(ENV.night, 0.55 * Math.max(r, fg, c * 0.6));
+  M_LITI.emissiveIntensity = 0.35 + 1.1 * ENV.night + 0.3 * c;
+  headMat.emissiveIntensity = 0.6 + 2.6 * lights; tailMat.emissiveIntensity = 0.4 + 1.5 * lights;
+  if (post) { post.bloom.strength = 0.4 + 0.2 * ENV.night; post.grade.uniforms.uLift.value = 1 - 0.9 * ENV.night; post.grade.uniforms.uSat.value = 1.08 - 0.4 * c - 0.15 * fg; }
+  SEABED_MAT.color.copy(SEABED).multiplyScalar(0.18 + 0.82 * day * (1 - 0.4 * c));
+  stars.position.copy(camera.position); stars.material.opacity = ENV.night * (1 - c) * (1 - fg);
+  const car = player.car;
+  if (car && lights > 0.05) {
+    const hv = car.h + rotAt(car.x, car.z), fx = Math.sin(hv), fz = Math.cos(hv), gp = car.group.position;
+    headLight.position.set(gp.x + fx * 2.2, gp.y + 1.2, gp.z + fz * 2.2);
+    headLight.target.position.set(gp.x + fx * 22, gp.y - 1, gp.z + fz * 22);
+    headLight.intensity = 260 * lights;
+  } else headLight.intensity = 0;
+  // pluie, flaques, ombres de nuages
+  rain.visible = r > 0.02; rain.material.uniforms.uOpacity.value = 0.6 * r * (0.45 + 0.55 * day) + 0.12 * r;
+  rain.material.uniforms.uWind.value.set(4 + 10 * ENV.storm, 2 + 5 * ENV.storm);
+  rain.material.uniforms.uTime.value = performance.now() / 1000; rain.material.uniforms.uOrigin.value.copy(camT);
+  TXU.uWet.value = ENV.wet;
+  TXU.uCloudSh.value = 0.32 * Math.min(1, c * 2.2) * (1 - Math.min(1, Math.max(0, c - 0.6) * 2.5)) * day;
+  TXU.uCloudOff.value.x += dt * 0.025; TXU.uCloudOff.value.y += dt * 0.012;
+  WIND.uWind.value = 1 + 1.6 * ENV.storm + 0.5 * r;
+  sfx.setRain(r);
+  // horloge du HUD
+  const icon = ENV.night > 0.5 && ENV.w === 'clear' ? '🌙' : WEATHERS[ENV.w].icon, wname = ENV.night > 0.5 && ENV.w === 'clear' ? 'Dégagé' : WEATHERS[ENV.w].name;
+  const txt = `${icon} ${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 4) * 15).padStart(2, '0')} · ${wname}`;
+  if (txt !== _clockTxt) { _clockTxt = txt; $('clock').textContent = txt; }
+}
+
 /* ------------------------------ START ----------------------------- */
 let ready = false;
 function setupWorld() {
@@ -3398,6 +3571,7 @@ function frame(now) {
   if (state === 'play' && worldMapOpen) { mapKeys(dt); if (mapDirty || cars.some(c => c.isPolice && c.ai && c.ai.mode === 'chase')) drawWorldMap(); return; }
   if (state === 'play') { update(dt); updateHUD(dt); updateZone(dt); drawMinimap(); }
   updateCamera(state === 'paused' ? 0 : dt);
+  updateEnv(state === 'paused' ? 0 : dt, state === 'play');
   if (state === 'menu') {
     gameTime += dt;
     const [qx, qz] = W2(player.x, player.z), gy = groundY(player.x, player.z), a = gameTime * 0.06, cx = qx + Math.sin(a) * 40, cz = qz + Math.cos(a) * 40;
@@ -3410,7 +3584,7 @@ setTimeout(() => { setupWorld(); $('loading').textContent = 'Appuie sur Entrée 
 window.__game = {
   player, cars, peds, phones, chunks, get mission() { return mission; }, get state() { return state; }, get wanted() { return wanted; },
   addHeat, keys, press: (code, key) => onPress({ code, key }), updateChunks, zoneName, nearestSpecial, W2, W2inv, terrainH, groundY, bKind, surfAt, LANDMARKS, setZoom: z => { camZoom = z; }, get START() { return START; },
-  scene, sun, hemi, get post() { return post; }, LOOK,
+  scene, sun, hemi, get post() { return post; }, LOOK, ENV, setWeather,
   step(n = 60) { for (let i = 0; i < n; i++) { pollPad(1 / 60); update(1 / 60); updateHUD(1 / 60); updateZone(1 / 60); updateCamera(1 / 60); } drawMinimap(); renderFrame(); },
 };
 requestAnimationFrame(frame);
